@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-canvas: #0A0C10;
+  --color-panel: #11141B;
+  --color-elevated: #181C26;
+  --color-border: #262C3A;
+  --color-border-strong: #363F52;
+
+  --color-text-primary: #F1F5F9;
+  --color-text-secondary: #94A3B8;
+  --color-text-muted: #64748B;
+
+  --color-state-running: #10B981;
+  --color-state-ready: #38BDF8;
+  --color-state-blocked: #F59E0B;
+  --color-state-cs: #F43F5E;
+  --color-state-idle: #1E2430;
+  --color-state-terminated: #64748B;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-hatch-idle {
+  background-color: #151922;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #1e2430,
+    #1e2430 4px,
+    #151922 4px,
+    #151922 8px
+  );
+}
+
+.bg-hatch-cs {
+  background-color: rgba(244, 63, 94, 0.2);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(244, 63, 94, 0.35),
+    rgba(244, 63, 94, 0.35) 4px,
+    rgba(244, 63, 94, 0.14) 4px,
+    rgba(244, 63, 94, 0.14) 8px
+  );
+}
