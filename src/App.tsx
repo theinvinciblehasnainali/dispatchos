@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   runSimulation,
   type ProcessInput,
+  type SchedulingAlgorithm,
   type SimConfig,
   type SimulationResult,
 } from './engine';
@@ -14,24 +15,111 @@ import { WorkloadRail } from './components/WorkloadRail';
 import { WORKLOAD_PRESETS } from './utils/presets';
 
 const INITIAL_PRESET = WORKLOAD_PRESETS[2]; // Mixed I/O vs CPU-Bound showcases full 5-state realism
+const STORAGE_KEYS = {
+  processes: 'dispatchos-processes',
+  config: 'dispatchos-config',
+  viewMode: 'dispatchos-view',
+  speed: 'dispatchos-speed',
+  theme: 'dispatchos-theme',
+} as const;
 
-export default function App() {
-  const [processes, setProcesses] = useState<ProcessInput[]>(() =>
-    INITIAL_PRESET.processes.map((p) => ({ ...p, bursts: [...p.bursts] })),
-  );
+const VALID_ALGORITHMS = new Set<SchedulingAlgorithm>([
+  'FCFS',
+  'SJF',
+  'SRTF',
+  'PRIORITY_NP',
+  'PRIORITY_P',
+  'RR',
+]);
+const VALID_SPEEDS = new Set([0.5, 1, 2, 4]);
 
-  const [config, setConfig] = useState<SimConfig>({
+function getDefaultProcesses(): ProcessInput[] {
+  return INITIAL_PRESET.processes.map((p) => ({ ...p, bursts: [...p.bursts] }));
+}
+
+function getDefaultConfig(): SimConfig {
+  return {
     algorithm: INITIAL_PRESET.recommendedAlgorithm,
     quantum: INITIAL_PRESET.configOverrides?.quantum ?? 2,
     contextSwitchTicks: INITIAL_PRESET.configOverrides?.contextSwitchTicks ?? 1,
     agingEnabled: INITIAL_PRESET.configOverrides?.agingEnabled ?? false,
     agingThreshold: INITIAL_PRESET.configOverrides?.agingThreshold ?? 5,
-  });
+  };
+}
 
-  const [viewMode, setViewMode] = useState<ViewMode>('SINGLE');
+function loadProcesses(): ProcessInput[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.processes);
+    if (!raw) return getDefaultProcesses();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return getDefaultProcesses();
+    }
+    const valid = parsed.every(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as ProcessInput).pid === 'string' &&
+        typeof (item as ProcessInput).arrivalTime === 'number' &&
+        typeof (item as ProcessInput).priority === 'number' &&
+        Array.isArray((item as ProcessInput).bursts),
+    );
+    return valid ? (parsed as ProcessInput[]) : getDefaultProcesses();
+  } catch {
+    return getDefaultProcesses();
+  }
+}
+
+function loadConfig(): SimConfig {
+  const fallback = getDefaultConfig();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.config);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<SimConfig>;
+    return {
+      algorithm:
+        parsed.algorithm && VALID_ALGORITHMS.has(parsed.algorithm)
+          ? parsed.algorithm
+          : fallback.algorithm,
+      quantum:
+        typeof parsed.quantum === 'number' && Number.isFinite(parsed.quantum)
+          ? parsed.quantum
+          : fallback.quantum,
+      contextSwitchTicks:
+        typeof parsed.contextSwitchTicks === 'number' &&
+        Number.isFinite(parsed.contextSwitchTicks)
+          ? parsed.contextSwitchTicks
+          : fallback.contextSwitchTicks,
+      agingEnabled:
+        typeof parsed.agingEnabled === 'boolean'
+          ? parsed.agingEnabled
+          : fallback.agingEnabled,
+      agingThreshold:
+        typeof parsed.agingThreshold === 'number' &&
+        Number.isFinite(parsed.agingThreshold)
+          ? parsed.agingThreshold
+          : fallback.agingThreshold,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export default function App() {
+  const [processes, setProcesses] = useState<ProcessInput[]>(loadProcesses);
+  const [config, setConfig] = useState<SimConfig>(loadConfig);
+
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEYS.viewMode);
+      return saved === 'COMPARE' ? 'COMPARE' : 'SINGLE';
+    } catch {
+      return 'SINGLE';
+    }
+  });
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
-      const saved = window.localStorage.getItem('dispatchos-theme');
+      const saved = window.localStorage.getItem(STORAGE_KEYS.theme);
       return saved === 'light' ? 'light' : 'dark';
     } catch {
       return 'dark';
@@ -39,16 +127,58 @@ export default function App() {
   });
   const [currentTick, setCurrentTick] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [playbackSpeed, setPlaybackSpeed] = useState(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(STORAGE_KEYS.speed));
+      return VALID_SPEEDS.has(saved) ? saved : 1;
+    } catch {
+      return 1;
+    }
+  });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     try {
-      window.localStorage.setItem('dispatchos-theme', theme);
+      window.localStorage.setItem(STORAGE_KEYS.theme, theme);
     } catch {
       // ignore storage errors
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.processes,
+        JSON.stringify(processes),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [processes]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.config, JSON.stringify(config));
+    } catch {
+      // ignore storage errors
+    }
+  }, [config]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.viewMode, viewMode);
+    } catch {
+      // ignore storage errors
+    }
+  }, [viewMode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.speed, String(playbackSpeed));
+    } catch {
+      // ignore storage errors
+    }
+  }, [playbackSpeed]);
 
   const { simulation, validationError } = useMemo<{
     simulation: SimulationResult | null;
