@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import type { ProcessInput, SchedulingAlgorithm, SimConfig } from '../engine';
-import { ALGORITHM_LABELS, WORKLOAD_PRESETS } from '../utils/presets';
+import type { ProcessInput, SimConfig } from '../engine';
+import { WORKLOAD_PRESETS } from '../utils/presets';
 import {
   parseBurstsString,
   parseWorkloadCsv,
   parseWorkloadJson,
 } from '../utils/workloadParser';
+import { PolicySelect } from './PolicySelect';
 
 interface WorkloadRailProps {
   config: SimConfig;
@@ -14,15 +15,6 @@ interface WorkloadRailProps {
   onProcessesChange: (next: ProcessInput[]) => void;
   validationError: string | null;
 }
-
-const ALGORITHMS: SchedulingAlgorithm[] = [
-  'FCFS',
-  'SJF',
-  'SRTF',
-  'PRIORITY_NP',
-  'PRIORITY_P',
-  'RR',
-];
 
 export function WorkloadRail({
   config,
@@ -99,6 +91,16 @@ export function WorkloadRail({
     setImportError(null);
   };
 
+  const handleExportCsv = () => {
+    const header = 'pid,arrivalTime,priority,bursts';
+    const rows = processes.map(
+      (p) => `${p.pid},${p.arrivalTime},${p.priority},${p.bursts.join(';')}`,
+    );
+    setImportText([header, ...rows].join('\n'));
+    setLoaderTab('IMPORT');
+    setImportError(null);
+  };
+
   return (
     <aside className="w-full lg:w-[340px] xl:w-[370px] shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-panel flex flex-col">
       {/* Section 1: Scheduler Configuration */}
@@ -110,23 +112,10 @@ export function WorkloadRail({
           <span className="text-[11px] font-mono text-text-muted">SINGLE-CPU</span>
         </div>
 
-        <select
+        <PolicySelect
           value={config.algorithm}
-          onChange={(e) =>
-            onConfigChange({
-              ...config,
-              algorithm: e.target.value as SchedulingAlgorithm,
-            })
-          }
-          aria-label="Scheduling Algorithm"
-          className="w-full rounded border border-border bg-elevated px-2.5 py-1.5 text-[13px] text-text-primary focus:outline-none focus:border-border-strong"
-        >
-          {ALGORITHMS.map((alg) => (
-            <option key={alg} value={alg}>
-              {ALGORITHM_LABELS[alg]}
-            </option>
-          ))}
-        </select>
+          onChange={(algorithm) => onConfigChange({ ...config, algorithm })}
+        />
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
@@ -375,13 +364,22 @@ export function WorkloadRail({
               >
                 + Add Process
               </button>
-              <button
-                type="button"
-                onClick={handleExportJson}
-                className="px-2.5 py-1.5 text-xs font-medium rounded border border-border bg-canvas text-text-secondary hover:text-text-primary cursor-pointer"
-              >
-                Export JSON
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleExportJson}
+                  className="px-2 py-1.5 text-xs font-medium rounded border border-border bg-canvas text-text-secondary hover:text-text-primary cursor-pointer"
+                >
+                  Export JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="px-2 py-1.5 text-xs font-medium rounded border border-border bg-canvas text-text-secondary hover:text-text-primary cursor-pointer"
+                >
+                  Export CSV
+                </button>
+              </div>
             </div>
           </>
         ) : (

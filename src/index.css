@@ -22,6 +22,47 @@
   --color-state-terminated: #64748B;
 }
 
+:root[data-theme="light"] {
+  --color-canvas: #F8FAFC;
+  --color-panel: #FFFFFF;
+  --color-elevated: #F1F5F9;
+  --color-border: #CBD5E1;
+  --color-border-strong: #94A3B8;
+
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748B;
+
+  --color-state-running: #059669;
+  --color-state-ready: #0284C7;
+  --color-state-blocked: #D97706;
+  --color-state-cs: #E11D48;
+  --color-state-idle: #E2E8F0;
+  --color-state-terminated: #64748B;
+}
+
+:root[data-theme="light"] .bg-hatch-idle {
+  background-color: #E2E8F0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #CBD5E1,
+    #CBD5E1 4px,
+    #E2E8F0 4px,
+    #E2E8F0 8px
+  );
+}
+
+:root[data-theme="light"] .bg-hatch-cs {
+  background-color: rgba(225, 29, 72, 0.14);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(225, 29, 72, 0.28),
+    rgba(225, 29, 72, 0.28) 4px,
+    rgba(225, 29, 72, 0.1) 4px,
+    rgba(225, 29, 72, 0.1) 8px
+  );
+}
+
 @layer base {
   html,
   body {

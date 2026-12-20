@@ -9,7 +9,7 @@ import { CompareAllView } from './components/CompareAllView';
 import { GanttChart } from './components/GanttChart';
 import { MetricsPanel } from './components/MetricsPanel';
 import { QueueInspector } from './components/QueueInspector';
-import { TopBar, type ViewMode } from './components/TopBar';
+import { TopBar, type ThemeMode, type ViewMode } from './components/TopBar';
 import { WorkloadRail } from './components/WorkloadRail';
 import { WORKLOAD_PRESETS } from './utils/presets';
 
@@ -29,9 +29,26 @@ export default function App() {
   });
 
   const [viewMode, setViewMode] = useState<ViewMode>('SINGLE');
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('dispatchos-theme');
+      return saved === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const [currentTick, setCurrentTick] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem('dispatchos-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   const { simulation, validationError } = useMemo<{
     simulation: SimulationResult | null;
@@ -96,6 +113,55 @@ export default function App() {
     }
   };
 
+  // Classroom keyboard shortcuts: Space (Play/Pause), Left/Right (Step -1/+1), R (Reset), T (Theme)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+        return;
+      }
+
+      if (viewMode !== 'SINGLE' || validationError || totalTicks === 0) return;
+
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (currentTick >= totalTicks) {
+          setCurrentTick(0);
+          setIsPlaying(true);
+        } else {
+          setIsPlaying((p) => !p);
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setIsPlaying(false);
+        setCurrentTick((t) => Math.max(0, t - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setIsPlaying(false);
+        setCurrentTick((t) => Math.min(totalTicks, t + 1));
+      } else if (e.key === 'r' || e.key === 'R' || e.key === 'Home') {
+        e.preventDefault();
+        setIsPlaying(false);
+        setCurrentTick(0);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [viewMode, validationError, totalTicks, currentTick]);
+
   return (
     <div className="min-h-screen bg-canvas text-text-primary flex flex-col">
       <TopBar
@@ -105,6 +171,10 @@ export default function App() {
           setIsPlaying(false);
           setViewMode(mode);
         }}
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+        }
         currentTick={currentTick}
         totalTicks={totalTicks}
         isPlaying={isPlaying}

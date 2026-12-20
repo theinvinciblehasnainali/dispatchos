@@ -2,11 +2,14 @@ import type { SchedulingAlgorithm } from '../engine';
 import { ALGORITHM_SHORT_LABELS } from '../utils/presets';
 
 export type ViewMode = 'SINGLE' | 'COMPARE';
+export type ThemeMode = 'dark' | 'light';
 
 interface TopBarProps {
   algorithm: SchedulingAlgorithm;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   currentTick: number;
   totalTicks: number;
   isPlaying: boolean;
@@ -26,6 +29,8 @@ export function TopBar({
   algorithm,
   viewMode,
   onViewModeChange,
+  theme,
+  onToggleTheme,
   currentTick,
   totalTicks,
   isPlaying,
@@ -75,6 +80,14 @@ export function TopBar({
             Compare All
           </button>
         </div>
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          title="Toggle Dark / Projector Light theme (T)"
+          className="px-2.5 py-1 text-xs font-medium rounded border border-border bg-elevated text-text-secondary hover:text-text-primary hover:border-border-strong cursor-pointer"
+        >
+          {theme === 'dark' ? 'Projector' : 'Dark'}
+        </button>
       </div>
 
       {/* Center/Right: Transport Controls & Telemetry Tick Counter */}
@@ -86,7 +99,7 @@ export function TopBar({
               type="button"
               onClick={onReset}
               disabled={hasError || currentTick === 0}
-              title="Reset to tick 0"
+              title="Reset to tick 0 (R)"
               className="px-2.5 py-1.5 text-xs font-medium rounded border border-border bg-elevated text-text-secondary hover:text-text-primary hover:border-border-strong disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               Reset
@@ -95,7 +108,7 @@ export function TopBar({
               type="button"
               onClick={onStepBack}
               disabled={hasError || currentTick <= 0}
-              title="Step Backward (-1 tick)"
+              title="Step Backward (-1 tick) [←]"
               className="px-2.5 py-1.5 text-xs font-mono font-medium rounded border border-border bg-elevated text-text-primary hover:border-border-strong disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               -1
@@ -104,6 +117,7 @@ export function TopBar({
               type="button"
               onClick={onTogglePlay}
               disabled={hasError || totalTicks === 0}
+              title="Play / Pause [Space]"
               className={`px-3.5 py-1.5 text-xs font-medium rounded border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 isPlaying
                   ? 'border-state-blocked bg-state-blocked/15 text-state-blocked'
@@ -116,7 +130,7 @@ export function TopBar({
               type="button"
               onClick={onStepForward}
               disabled={hasError || currentTick >= totalTicks}
-              title="Step Forward (+1 tick)"
+              title="Step Forward (+1 tick) [→]"
               className="px-2.5 py-1.5 text-xs font-mono font-medium rounded border border-border bg-elevated text-text-primary hover:border-border-strong disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               +1

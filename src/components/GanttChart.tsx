@@ -124,7 +124,7 @@ export function GanttChart({
             {/* Playhead Cursor */}
             <div
               style={{ left: `${playheadPercent}%` }}
-              className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-white z-10"
+              className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-text-primary z-10"
             />
           </div>
 
