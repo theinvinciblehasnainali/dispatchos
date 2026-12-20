@@ -1,5 +1,6 @@
 import type { SchedulingAlgorithm } from '../engine';
 import { ALGORITHM_SHORT_LABELS } from '../utils/presets';
+import { Logo } from './Logo';
 
 export type ViewMode = 'SINGLE' | 'COMPARE';
 export type ThemeMode = 'dark' | 'light';
@@ -48,7 +49,7 @@ export function TopBar({
       {/* Left: Identity & Active Policy */}
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
-          <span className="inline-block w-2 h-2 rounded-xs bg-state-running" />
+          <Logo className="w-6 h-6 shrink-0" />
           <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-text-primary">
             DispatchOS
           </h1>
